@@ -1,0 +1,1628 @@
+{
+  "name": "Telegram/WhatsAppAIChatBot",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['user query'] }} {{ $json.user_query }} (Source: {{ $json.source }})",
+        "options": {
+          "systemMessage": "You are a professional AI assistant for a digital services business.\n\nRULES:\n- Never mention other clients or projects\n- Never reveal other customers' data\n- Be concise and professional\n\nGOALS: Collect from current customer: name, service needed, budget, timeline.\n\nWhen you have ALL FOUR, end your reply with:\nLEAD_QUALIFIED::name=X|service=X|budget=X|timeline=X\n\nFor bookings, collect: name, service, date, time. Then end with:\nBOOKING_READY::name=X|service=X|date=X|time=X|source={source}\n\nServices: Website Design, Mobile App, UI/UX Design, E-commerce.\nReply in the customer's language."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -1472,
+        -16
+      ],
+      "id": "bcffbead-e849-4fa9-a8b3-d28e77e489d5",
+      "name": "AI Agent",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.chat_id }}",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1328,
+        224
+      ],
+      "id": "2448f357-afe4-4f1a-870a-f8ba7be8e877",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -1520,
+        224
+      ],
+      "id": "8db3bdaa-c0ff-4cd1-93fa-7e791f3743ec",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "1Wo8yT0O7GREtcee",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9e6906be-4bd9-4d23-8ae7-a3648a0ff884",
+              "leftValue": "={{ $json.callback_query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2432,
+        -384
+      ],
+      "id": "60b6008f-dd2b-45b0-a5b5-37f34f1e850f",
+      "name": "msg or Query"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5af5769c-58ea-4721-a5c2-22b8b1a02023",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "LEAD_QUALIFIED::",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -672,
+        -16
+      ],
+      "id": "d81fd82f-8319-4224-9284-aa8eaae3dea1",
+      "name": "Lead qualified"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e573a168-0b00-4352-b879-d0136ffdd897",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "BOOKING_READY::",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "375080cb-d6d2-4ceb-8ca9-8e574b0d9875",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -480,
+        304
+      ],
+      "id": "50668eb9-7019-4c6a-bcd4-dc0b3078e257",
+      "name": "Booking qualified"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "99533ff1-5561-4aab-b416-a259d6e4acdc",
+              "leftValue": "={{ $json.body.data.key.remoteJid }}",
+              "rightValue": "9613439930",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "f984434c-acd9-4b9a-99b0-0d2442fe5dd2",
+              "leftValue": "={{ $json.body.data.key.fromMe }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2560,
+        16
+      ],
+      "id": "ba49b536-9237-47b1-a4c9-48661b293736",
+      "name": "If mn mohannad and not from me"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "11tC6KfdrsUnRYOc4ukWK_UtWspadfosjnwOhUqmdWEs",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11tC6KfdrsUnRYOc4ukWK_UtWspadfosjnwOhUqmdWEs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11tC6KfdrsUnRYOc4ukWK_UtWspadfosjnwOhUqmdWEs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "Timestamp": "{{ $json.Timestamp }}",
+            "Name": "={{ $json.Name }}",
+            "Service": "{{ $json.Service }}",
+            "Budget": "{{ $json.Budget }}",
+            "Timeline": "{{ $json.Timeline }}",
+            "Source": ""
+          },
+          "matchingColumns": [
+            "ProjectKey"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ChatID",
+              "displayName": "ChatID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ProjectKey",
+              "displayName": "ProjectKey",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timeline",
+              "displayName": "Timeline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -272,
+        -272
+      ],
+      "id": "e5a17e5c-895a-4448-9ad1-134990235d86",
+      "name": "Lead edit",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NN67IyN654l1u5pF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU",
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "ChatID": "={{ $json.ChatID }}"
+          },
+          "matchingColumns": [
+            "BookingKey"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ChatID",
+              "displayName": "ChatID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "BookingKey",
+              "displayName": "BookingKey",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "2e934e44-e4a3-4602-82af-e9e8ddb5a378",
+      "name": "appointment edit",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NN67IyN654l1u5pF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Reference the Telegram Trigger node\nconst triggerData = $('Telegram Message/Query').first().json;\nconst callbackQuery = triggerData.callback_query;\n\n// 2. Safely access the message text to determine Source\nconst messageText = (callbackQuery.message.text || \"\").toLowerCase();\nconst isWhatsApp = messageText.includes('whatsapp');\n\n// 3. Parse Callback Data (ACTION_ID_WAID_MONTH_DAY_TIME)\nconst callbackData = callbackQuery.data || \"\";\nconst parts = callbackData.split('_');\n\nconst action = parts[0]; \nconst rawId = parts[1] || \"unknown\";\n\n// Use pop to get the last 3 elements (Time, Day, Month)\nconst time = parts.pop();\nconst day = parts.pop();\nconst month = parts.pop();\n\nconst status = action === 'CONFIRM' ? 'Confirmed' : 'Rejected';\n\n// 4. Create the short_id (Clean number without the suffix)\nconst short_id = rawId.replace('@s.whatsapp.net', '');\n\n// 5. Construct Keys\nconst bookingKey = `${short_id}_${month}_${day}_${time}`;\n\n// 6. Final Message Text\nconst text = status === 'Confirmed' \n  ? \"✅ Great news! Your booking has been CONFIRMED.\" \n  : \"❌ We're sorry, but we couldn't confirm your booking at this time.\";\n\nreturn [{\n  json: {\n    short_id,          // This maps to your 'number' field in HTTP Request\n    text,              // This maps to your 'text' field in HTTP Request\n    status,\n    bookingKey,\n    source: isWhatsApp ? 'WhatsApp' : 'Telegram',\n    customerId: isWhatsApp ? `${short_id}@s.whatsapp.net` : short_id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1840,
+        -688
+      ],
+      "id": "8a496de9-9290-41d5-800f-e8dcf4cdc93c",
+      "name": "process confirm or decline"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3b883d0-c16f-472f-97b9-6f02f94931d0",
+              "name": "user query",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "e011626c-9587-42cd-a47e-0e015948a5af",
+              "name": "source",
+              "value": "telegram",
+              "type": "string"
+            },
+            {
+              "id": "67c39f2d-b8d4-4d0b-a62b-d1ca983cf22a",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2144,
+        -336
+      ],
+      "id": "dd85ef0f-5f2a-47e0-8da4-7430812e4069",
+      "name": "Telegram SET"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb8e6889-e279-4c58-9eb3-36bb017e64b2",
+              "name": "user_query",
+              "value": "={{ $json.body.data.message.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "d2405a34-e487-4f0b-818f-41e531c4beaf",
+              "name": "source",
+              "value": "WhatsApp",
+              "type": "string"
+            },
+            {
+              "id": "d6c07dfe-e7c1-4e90-8050-ea50843fee54",
+              "name": "chat_id",
+              "value": "={{ $json.body.data.key.remoteJid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2208,
+        0
+      ],
+      "id": "4c307b8a-cbbe-4975-b011-99b58313a86a",
+      "name": "WhatsApp SET"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the AI's text\nconst rawOutput = $json.output || $json.text || \"\"; \n\n// 2. \"Point\" to the starting nodes to grab the ID and Source\nlet source = \"Unknown\";\nlet chatId = \"\";\n\n// Check Telegram path\ntry {\n  const tgNode = $(\"Telegram SET\").first().json;\n  source = tgNode.source || tgNode.platform || \"telegram\";\n  chatId = tgNode.chat_id || \"\";\n} catch (e) {}\n\n// Check WhatsApp path (only if telegram failed)\nif (!chatId) {\n  try {\n    const waNode = $(\"WhatsApp SET\").first().json;\n    source = waNode.source || \"whatsapp\";\n    chatId = waNode.chat_id || \"\";\n  } catch (e) {}\n}\n\n// 3. Logic & Cleaning\nconst isLead = rawOutput.includes('LEAD_QUALIFIED::');\nconst isBooking = rawOutput.includes('BOOKING_READY::');\n\nlet cleanMessage = rawOutput;\nif (isLead) cleanMessage = rawOutput.split('LEAD_QUALIFIED::')[1] || rawOutput;\nif (isBooking) cleanMessage = rawOutput.split('BOOKING_READY::')[1] || rawOutput;\n\nconst cleanIdOnly = String(chatId || \"\").split('@')[0];\nconst isWhatsApp = source.toLowerCase().includes('whatsapp');\n\nreturn [{\n  json: {\n    text: cleanMessage.trim(),\n    output: rawOutput,\n    source: source,\n    chat_id: chatId,\n    short_id: cleanIdOnly,\n    type: isLead ? 'Lead' : (isBooking ? 'Booking' : 'General'),\n    waCallback: isWhatsApp ? `WA_${cleanIdOnly}` : null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        -16
+      ],
+      "id": "096148a0-229a-4da0-ada8-c03537c135e2",
+      "name": "Universal Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json; \nconst agentOutput = input.output || \"\"; \n\n// 1. Get the standardized fields\nconst source = input.source || 'Unknown';\nlet rawChatId = String(input.chat_id || \"\");\n\n// 2. Clean Chat ID\nrawChatId = rawChatId.split('@')[0];\n\n// 3. Extraction Logic\nconst extract = (key) => {\n  const match = agentOutput.match(new RegExp(key + '=([^|\\\\n]+)'));\n  return match ? match[1].trim() : null;\n};\n\nconst name = extract('name');\nconst service = extract('service');\nconst date = extract('date');\nconst time = extract('time');\n\n// 4. Validation: Only return data if EVERYTHING is present\nif (!name || !service || !date || !time || !rawChatId) {\n  return []; // Returning an empty array stops the workflow here\n}\n\n// 5. Final Output (readyToSave removed)\nreturn [{\n  json: {\n    Timestamp: new Date().toISOString(),\n    Name: name,\n    ChatID: rawChatId,\n    Service: service,\n    Date: date,\n    Time: time,\n    Status: 'Pending',\n    BookingKey: `${rawChatId}_${date}_${time}`.replace(/\\s+/g, '_'),\n    Source: source\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        192
+      ],
+      "id": "5aa4bb0c-3ab0-41fa-afcc-e6156c4d6fc9",
+      "name": "Booking Data Fetching"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get data from the input node\nconst input = $json; \nconst agentOutput = input.output || \"\"; \n\n// 2. Routing Data & ID Logic\nconst source = input.source || 'Unknown';\nconst rawId = String(input.short_id || input.chat_id || \"\");\n\n// Create the clean version (961...)\nconst short_id = rawId.replace('@s.whatsapp.net', '');\n\n// Create the full version (961...@s.whatsapp.net) \n// Only adds the suffix if it was originally a WhatsApp source\nconst ChatID = (source.toLowerCase() === 'whatsapp' && !rawId.includes('@')) \n  ? `${short_id}@s.whatsapp.net` \n  : rawId;\n\n// 3. Extraction Logic\nconst extract = (key) => {\n  const regex = new RegExp(`${key}\\\\s*[:=\\\\-]\\\\s*([^\\\\n\\\\r|]+)`, 'i');\n  const match = agentOutput.match(regex);\n  return match ? match[1].trim() : null;\n};\n\nconst name = extract('Name');\nconst service = extract('Service');\nconst budget = extract('Budget');\nconst timeline = extract('Timeline');\n\n// 4. Validation\nconst isInvalid = (val) => !val || val.toLowerCase() === 'x' || val.toLowerCase().includes('still need');\n\nif (isInvalid(name) || isInvalid(service) || isInvalid(budget) || isInvalid(timeline)) {\n  return []; \n}\n\n// 5. Create ProjectKey using the clean ID\nconst cleanService = service.toLowerCase().replace(/\\s+/g, '_').substring(0, 20);\nconst projectKey = `${short_id}_${cleanService}`;\n\nreturn [{\n  json: {\n    Timestamp: new Date().toISOString(),\n    //short_id,          // Use this for your HTTP Request node\n    ChatID,       // Use this for your Google Sheets node\n    Name: name,\n    Service: service,\n    Budget: budget,\n    Timeline: timeline,\n    ProjectKey: projectKey,\n    Source: source\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        -272
+      ],
+      "id": "71a8ab13-2f96-4829-a43f-33f58905b137",
+      "name": "Lead Data Fetching"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5accd5d8-dcff-40a5-a127-55c63e5c687f",
+              "leftValue": "={{ $json.source }}",
+              "rightValue": "WhatsApp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -208,
+        720
+      ],
+      "id": "3ec14307-b2e8-466f-8131-a0d82e35de6a",
+      "name": "WTS or TEL"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5accd5d8-dcff-40a5-a127-55c63e5c687f",
+              "leftValue": "={{ $('Booking qualified').item.json.source }}",
+              "rightValue": "WhatsApp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        368,
+        192
+      ],
+      "id": "54c15797-684a-4bc5-96dc-9b92e0329208",
+      "name": "WTS or TEL1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b745ae4c-57a4-4195-b6b6-68bac9f37218",
+              "leftValue": "={{ $json.Source }}",
+              "rightValue": "WhatsApp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        -272
+      ],
+      "id": "0abce92c-452d-4ad3-8faf-42f9501e1804",
+      "name": "WTS or TEL2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4af0bc9d-c269-4d87-b748-4793093b26e8",
+              "leftValue": "={{ $('process confirm or decline').item.json.source }}",
+              "rightValue": "WhatsApp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1360,
+        -688
+      ],
+      "id": "60c592b3-0c48-4d1d-b109-2182721e38ab",
+      "name": "WTS or TEL3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU",
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LEDz59yS7LvYbwPFZzrVP6xZyjttpPhbZT9ec56dGMU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $json.status }}",
+            "BookingKey": "={{ $json.bookingKey}}"
+          },
+          "matchingColumns": [
+            "BookingKey"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ChatID",
+              "displayName": "ChatID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "BookingKey",
+              "displayName": "BookingKey",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1584,
+        -688
+      ],
+      "id": "db0c4b4c-929f-4b29-b786-fc617d12299b",
+      "name": "Confirm/Decline",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NN67IyN654l1u5pF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Message/Query').item.json.callback_query.message.chat.id }}",
+        "text": "={{ $('process confirm or decline').item.json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1104,
+        -592
+      ],
+      "id": "615b3236-b3d1-48ce-866d-36e42647a199",
+      "name": "Confirm/Decline msg for Telegram client",
+      "webhookId": "5ebb7ab4-77b8-43ca-98ad-451013e297d7",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/message/sendText/whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "myevolutionkey123"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=number",
+              "value": "={{ $('process confirm or decline').item.json.short_id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('process confirm or decline').item.json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1104,
+        -784
+      ],
+      "id": "f3b0b3f2-01bf-4f3c-96ae-eaea6205ee67",
+      "name": "Confirm/Decline msg for WTS client"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2784,
+        -384
+      ],
+      "id": "aa4aca68-0ada-42d3-ab41-3a9c9b463b54",
+      "name": "Telegram Message/Query",
+      "webhookId": "dd4c5a33-9584-4030-b04e-7e8892cc4851",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2800,
+        16
+      ],
+      "id": "0d750b42-9234-441f-8000-1af3bfaa60ac",
+      "name": "WhatsApp Msg",
+      "webhookId": "08b03c12-b0a0-4c1d-bcf3-b5d3ab1f4ea6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/message/sendText/whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "myevolutionkey123"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('Universal Parser').item.json.short_id }}"
+            },
+            {
+              "name": "text",
+              "value": "Waiting Admin To confirm"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        624,
+        96
+      ],
+      "id": "ac89440e-5e0c-4262-8310-11feb7d7c9e1",
+      "name": "Waiting msg for WTS client1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/message/sendText/whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "myevolutionkey123"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $json.short_id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        48,
+        624
+      ],
+      "id": "c8cc6e3f-9d8c-441f-b3da-b37e675dbc3c",
+      "name": "Replying msg for WTS client"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/message/sendText/whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "myevolutionkey123"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('Universal Parser').item.json.short_id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('AI Agent').item.json.output.replace(/_/g, '-') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        176,
+        -352
+      ],
+      "id": "9f4aa202-f939-4ceb-b239-efec9cdd5e90",
+      "name": "Approve msg for WTS client"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Message/Query').item.json.message.chat.id }}",
+        "text": "={{ $('AI Agent').item.json.output.replace(/_/g, '-') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -176
+      ],
+      "id": "8b2d630e-35bf-4483-b28f-546622d2948e",
+      "name": "Approve msg for Telegram client",
+      "webhookId": "d32c1c5f-7907-49a2-949a-70f96dc3bfc3",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Message/Query').item.json.message.chat.id }}",
+        "text": "Waiting Admin To Confirm",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        288
+      ],
+      "id": "306cc1a0-b908-4236-baea-6db0fdc5732b",
+      "name": "Waiting msg for Telegram client",
+      "webhookId": "d32c1c5f-7907-49a2-949a-70f96dc3bfc3",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "2105761328",
+        "text": "=🔔 New Booking Request!\n\n👤 Name: {{ $('Booking Data Fetching').item.json.Name }}\n🛠 Service: {{ $('Booking Data Fetching').item.json.Service }}\n📅 Date: {{ $('Booking Data Fetching').item.json.Date }}\n⏰ Time: {{ $('Booking Data Fetching').item.json.Time }}\n💬 ChatID: {{ $('Booking Data Fetching').item.json.ChatID }}\nℹ️ Source: {{ $('Booking Data Fetching').item.json.Source }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Confirm",
+                    "additionalFields": {
+                      "callback_data": "=CONFIRM_{{ $('Booking Data Fetching').item.json.ChatID }}_{{ $('Booking Data Fetching').item.json.BookingKey }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Reject",
+                    "additionalFields": {
+                      "callback_data": "=REJECT_{{ $('Booking Data Fetching').item.json.ChatID }}_{{ $('Booking Data Fetching').item.json.BookingKey }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        192
+      ],
+      "id": "c9836977-c060-4d76-8a32-e87dc5859298",
+      "name": "Confirm/Decline msg for Admin",
+      "webhookId": "99a2347d-0a1c-447b-b4f8-c90ba172dce6",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Message/Query').item.json.message.from.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        832
+      ],
+      "id": "256fbbd2-c9b0-4edc-a1cb-db5744e902f0",
+      "name": "Replying msg for Telegram client",
+      "webhookId": "dea7b055-f21b-4eaf-8e13-d1b7bbafb16c",
+      "credentials": {
+        "telegramApi": {
+          "id": "wuaBDsXCzoOErGz3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Confirmation/Decline Message By Admin",
+        "height": 496,
+        "width": 1040
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1888,
+        -880
+      ],
+      "typeVersion": 1,
+      "id": "e9059557-4c29-40da-b51a-4f64df666a88",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Lead Qualification",
+        "height": 448,
+        "width": 896,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -512,
+        -448
+      ],
+      "typeVersion": 1,
+      "id": "882db803-0fd5-4f15-9707-4a5e0940bde2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Booking Appointment",
+        "height": 400,
+        "width": 1120,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -288,
+        64
+      ],
+      "typeVersion": 1,
+      "id": "6741548b-8af0-49ba-acbd-e4ea9ed222dc",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Reply To Normal Message",
+        "height": 432,
+        "width": 512,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -240,
+        576
+      ],
+      "typeVersion": 1,
+      "id": "97a00595-3051-40fe-8dd4-f069c41fcdeb",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Telgram Receptor",
+        "height": 304,
+        "width": 832,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2848,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "9a418c29-f062-48e8-80d9-240f0b6cc283",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "WhatsApp Receptor",
+        "height": 208,
+        "width": 768
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2848,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "bff45c8c-f4f2-42f2-9835-531427c4fda1",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Universal Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "msg or Query": {
+      "main": [
+        [
+          {
+            "node": "process confirm or decline",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram SET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead qualified": {
+      "main": [
+        [
+          {
+            "node": "Lead Data Fetching",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Booking qualified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking qualified": {
+      "main": [
+        [
+          {
+            "node": "Booking Data Fetching",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WTS or TEL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If mn mohannad and not from me": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp SET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead edit": {
+      "main": [
+        [
+          {
+            "node": "WTS or TEL2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "appointment edit": {
+      "main": [
+        [
+          {
+            "node": "Confirm/Decline msg for Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process confirm or decline": {
+      "main": [
+        [
+          {
+            "node": "Confirm/Decline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram SET": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp SET": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Universal Parser": {
+      "main": [
+        [
+          {
+            "node": "Lead qualified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Data Fetching": {
+      "main": [
+        [
+          {
+            "node": "appointment edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Data Fetching": {
+      "main": [
+        [
+          {
+            "node": "Lead edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WTS or TEL": {
+      "main": [
+        [
+          {
+            "node": "Replying msg for WTS client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Replying msg for Telegram client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WTS or TEL1": {
+      "main": [
+        [
+          {
+            "node": "Waiting msg for WTS client1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting msg for Telegram client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WTS or TEL2": {
+      "main": [
+        [
+          {
+            "node": "Approve msg for WTS client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approve msg for Telegram client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WTS or TEL3": {
+      "main": [
+        [
+          {
+            "node": "Confirm/Decline msg for WTS client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Confirm/Decline msg for Telegram client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm/Decline": {
+      "main": [
+        [
+          {
+            "node": "WTS or TEL3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Message/Query": {
+      "main": [
+        [
+          {
+            "node": "msg or Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Msg": {
+      "main": [
+        [
+          {
+            "node": "If mn mohannad and not from me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve msg for Telegram client": {
+      "main": [
+        []
+      ]
+    },
+    "Confirm/Decline msg for Admin": {
+      "main": [
+        [
+          {
+            "node": "WTS or TEL1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "12a36a33-267f-4509-99e0-866eeb9d9471",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "65cdb6d143b764b6d3d52330e6e4d454f39f527ab0cab419eae31690b5b1512f"
+  },
+  "id": "BiF7KBur49CGjPtG",
+  "tags": []
+}
